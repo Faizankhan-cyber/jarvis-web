@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#040b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>J.A.R.V.I.S. — Personal AI Web Assistant</title>
   <style>
     :root {
@@ -29,6 +33,10 @@
       color: var(--text-main);
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       overflow: hidden;
+    }
+
+    button, select, input {
+      touch-action: manipulation;
     }
 
     .app-shell {
@@ -58,12 +66,12 @@
     .brand-group {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .reactor {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       flex-shrink: 0;
     }
 
@@ -125,9 +133,7 @@
       color: var(--green);
     }
 
-    .clock-box {
-      text-align: right;
-    }
+    .clock-box { text-align: right; }
 
     .clock-time {
       font-family: "Consolas", monospace;
@@ -178,7 +184,7 @@
       color: var(--accent);
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 4px 10px;
+      padding: 5px 10px;
       font-family: "Consolas", monospace;
       font-size: 0.78rem;
       cursor: pointer;
@@ -189,6 +195,8 @@
     .chat-log {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       padding: 14px;
       display: flex;
       flex-direction: column;
@@ -225,7 +233,7 @@
 
     .msg.system {
       border-style: dashed;
-      color: #9ec5e3;
+      color: #a6cde8;
       font-family: "Consolas", monospace;
       font-size: 0.84rem;
     }
@@ -266,24 +274,42 @@
       color: var(--link);
       text-decoration: none;
       display: block;
-      margin-top: 3px;
+      margin-top: 4px;
     }
     .sources-box a:hover { text-decoration: underline; }
 
-    /* SIDEBAR */
+    /* SIDEBAR / MOBILE DRAWER */
     .sidebar {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: rgba(8, 20, 36, 0.92);
+      background: rgba(8, 20, 36, 0.96);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .sidebar.hidden { display: none; }
     .hud-body.sidebar-collapsed { grid-template-columns: 1fr; }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 7, 14, 0.68);
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .mobile-close-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
 
     .sec-title {
       font-family: "Consolas", monospace;
@@ -306,7 +332,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       cursor: pointer;
     }
 
@@ -331,9 +357,9 @@
       color: var(--text-main);
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 4px 6px;
+      padding: 6px 8px;
       font-family: "Consolas", monospace;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
     }
 
     .quick-grid {
@@ -347,7 +373,7 @@
       color: var(--accent);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 8px 6px;
+      padding: 10px 6px;
       font-family: "Consolas", monospace;
       font-size: 0.78rem;
       font-weight: 700;
@@ -390,6 +416,9 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .btn-mic { background: var(--accent); color: var(--bg-root); }
@@ -398,40 +427,82 @@
     .btn-stop { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); }
     .btn-stop:hover { background: var(--red); border-color: var(--red); }
 
+    /* MOBILE OPTIMIZATION */
     @media (max-width: 820px) {
+      .app-shell {
+        padding: 6px;
+        padding-top: max(6px, env(safe-area-inset-top));
+        padding-bottom: max(6px, env(safe-area-inset-bottom));
+        gap: 6px;
+      }
+
+      .hud-header {
+        padding: 7px 10px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .reactor { width: 30px; height: 30px; }
+      .brand-title { font-size: 1.05rem; letter-spacing: 2px; }
+      .brand-sub { display: none; }
+      .clock-box { display: none; }
+
+      .status-pills { gap: 4px; flex-wrap: nowrap; }
+      .pill {
+        min-width: auto;
+        padding: 3px 6px;
+      }
+      .pill-label { display: none; }
+      .pill-val { font-size: 0.75rem; }
+      #pill-sys-wrap { display: none; }
+
       .hud-body { grid-template-columns: 1fr; }
+      .chat-log { padding: 10px; gap: 9px; }
+      .msg { padding: 9px 11px; font-size: 0.94rem; }
+      .msg.user { max-width: 90%; }
+      .msg.jarvis { max-width: 96%; }
+
       .sidebar { display: none; }
       .sidebar.mobile-open {
         display: flex;
         position: fixed;
-        right: 12px;
-        top: 84px;
-        bottom: 78px;
-        width: 265px;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: min(84vw, 310px);
+        border-radius: 12px 0 0 12px;
+        padding: 14px 12px;
+        padding-top: max(14px, env(safe-area-inset-top));
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
         z-index: 50;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+        box-shadow: -8px 0 32px rgba(0, 0, 0, 0.75);
       }
-      .clock-box { display: none; }
+      .sidebar.mobile-open .mobile-close-bar { display: flex; }
+
+      /* Thumb-friendly single-row dock */
       .input-dock {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 6px;
-        padding: 8px;
+        padding: 6px 7px;
       }
       .dock-input {
-        flex: 1 1 100%;
-        order: -1;
+        flex: 1;
+        min-width: 0;
+        padding: 10px 11px;
         font-size: 16px;
       }
       .btn-mic, .btn-primary, .btn-stop {
-        flex: 1;
-        padding: 9px 8px;
-        font-size: 0.82rem;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 10px;
+        font-size: 0.95rem;
       }
+      .btn-label { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell">
     <!-- TOP HUD HEADER -->
     <header class="hud-header">
       <div class="brand-group">
@@ -447,7 +518,7 @@
       </div>
 
       <div class="status-pills">
-        <div class="pill">
+        <div class="pill" id="pill-sys-wrap">
           <div class="pill-label">SYSTEM</div>
           <div class="pill-val" id="pill-sys">● ONLINE</div>
         </div>
@@ -478,6 +549,11 @@
       </section>
 
       <aside class="sidebar" id="sidebar">
+        <div class="mobile-close-bar">
+          <span class="sec-title" style="margin:0;">HUD CONTROLS</span>
+          <button class="btn-ghost" id="btn-close-hud" type="button">✕ CLOSE</button>
+        </div>
+
         <div>
           <div class="sec-title">AI CORE INFO</div>
           <div class="hud-card" id="model-info" style="font-family: Consolas, monospace; font-size: 0.78rem;">
@@ -539,18 +615,20 @@
 
     <!-- BOTTOM COMMAND DOCK -->
     <form class="input-dock" id="chat-form" autocomplete="off">
-      <button class="btn-mic" id="btn-mic" type="button" title="Push to talk">🎤 MIC</button>
+      <button class="btn-mic" id="btn-mic" type="button" title="Push to talk" aria-label="Voice input">🎤<span class="btn-label"> MIC</span></button>
       <input
         class="dock-input"
         id="user-input"
         type="text"
-        placeholder="Ask J.A.R.V.I.S. anything, search the web, or type 'help'..."
+        enterkeyhint="send"
+        placeholder="Ask J.A.R.V.I.S. anything or type 'help'..."
         required
       />
-      <button class="btn-primary" id="btn-send" type="submit">SEND ➤</button>
-      <button class="btn-stop" id="btn-stop" type="button" title="Stop speaking">⏹ MUTE</button>
+      <button class="btn-primary" id="btn-send" type="submit" aria-label="Send message"><span class="btn-label">SEND </span>➤</button>
+      <button class="btn-stop" id="btn-stop" type="button" title="Stop speaking" aria-label="Stop speaking">⏹<span class="btn-label"> MUTE</span></button>
     </form>
   </div>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
   <script>
     const STORAGE_KEY = "jarvis_web_state_v1";
@@ -575,6 +653,7 @@
     let isListening = false;
     let isSending = false;
 
+    const appShell = document.getElementById("app-shell");
     const chatLog = document.getElementById("chat-log");
     const userInput = document.getElementById("user-input");
     const chatForm = document.getElementById("chat-form");
@@ -680,6 +759,40 @@
       return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    function setMicButtonVisual(listening) {
+      btnMic.innerHTML = listening
+        ? '⏹<span class="btn-label"> STOP</span>'
+        : '🎤<span class="btn-label"> MIC</span>';
+      btnMic.classList.toggle("listening", listening);
+    }
+
+    function setSendButtonVisual(busy) {
+      const btnSend = document.getElementById("btn-send");
+      btnSend.disabled = busy;
+      btnSend.innerHTML = busy
+        ? '⏳<span class="btn-label"> WAIT</span>'
+        : '<span class="btn-label">SEND </span>➤';
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      document.getElementById("drawer-backdrop").classList.remove("open");
+    }
+
+    // Fit app smoothly above mobile virtual keyboards (iOS & Android)
+    if (window.visualViewport) {
+      const syncViewport = () => {
+        if (window.innerWidth <= 820) {
+          appShell.style.height = `${window.visualViewport.height}px`;
+          chatLog.scrollTop = chatLog.scrollHeight;
+        } else {
+          appShell.style.height = "";
+        }
+      };
+      window.visualViewport.addEventListener("resize", syncViewport);
+      window.addEventListener("resize", syncViewport);
+    }
+
     // ---- Speech Output (Browser Web Speech Synthesis) ----
     function stopSpeaking() {
       if ("speechSynthesis" in window) {
@@ -736,8 +849,7 @@
 
         recognition.onstart = () => {
           isListening = true;
-          btnMic.textContent = "⏹ STOP";
-          btnMic.classList.add("listening");
+          setMicButtonVisual(true);
           setVoicePill("LISTENING", "var(--amber)");
           userInput.placeholder = "Listening... speak now";
         };
@@ -756,17 +868,16 @@
         recognition.onerror = (ev) => {
           const code = ev.error || "unknown";
           if (code === "not-allowed" || code === "service-not-allowed") {
-            appendSystem("Microphone permission was blocked. Click the lock/site-info icon in your browser address bar, allow Microphone, and try again.");
+            appendSystem("Microphone permission was blocked. Tap the site-info icon in your browser address bar, allow Microphone, and try again.");
           } else if (code !== "aborted") {
             appendSystem(`Voice input notice: ${code}. Please try speaking again.`);
           }
         };
         recognition.onend = () => {
           isListening = false;
-          btnMic.textContent = "🎤 MIC";
-          btnMic.classList.remove("listening");
+          setMicButtonVisual(false);
           setVoicePill("READY", "var(--green)");
-          userInput.placeholder = "Ask J.A.R.V.I.S. anything, search the web, or type 'help'...";
+          userInput.placeholder = "Ask J.A.R.V.I.S. anything or type 'help'...";
           const spoken = (finalTranscript || userInput.value).trim();
           if (spoken) {
             userInput.value = "";
@@ -776,8 +887,7 @@
         recognition.start();
       } catch (err) {
         isListening = false;
-        btnMic.textContent = "🎤 MIC";
-        btnMic.classList.remove("listening");
+        setMicButtonVisual(false);
         setVoicePill("READY", "var(--green)");
         appendSystem(`Could not start microphone: ${err.message}`);
       }
@@ -812,7 +922,7 @@
           "• open google / youtube / github / wikipedia / <domain.com>\n" +
           "• note <text> | show notes | delete note <n> | clear notes\n" +
           "• add todo <task> | show todos | complete todo <n> | delete todo <n>\n" +
-          "• remind me in 5 minutes to <task> | remind me at 21:30 to <task> | reminders\n" +
+          "• remind me in 5 minutes to <task> | reminders\n" +
           "• calculate <expr> (e.g., calculate 15% of 480 or sqrt(144) + 8)\n" +
           "• time | date | clear chat"
         );
@@ -831,7 +941,6 @@
         return `Today is ${new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}.`;
       }
 
-      // Notes
       const noteAdd = text.match(/^(?:add\s+note|take\s+note|note)\s*:?\s+(.+)$/i);
       if (noteAdd) {
         state.notes.push({ text: noteAdd[1].trim(), at: new Date().toLocaleString() });
@@ -861,7 +970,6 @@
         return "Cancelled — your notes were kept.";
       }
 
-      // To-dos
       const todoAdd = text.match(/^(?:add\s+to-?do|to-?do|add\s+task)\s*:?\s+(.+)$/i);
       if (todoAdd) {
         state.todos.push({ text: todoAdd[1].trim(), done: false });
@@ -893,7 +1001,6 @@
         return `To-do #${idx} not found.`;
       }
 
-      // Reminders
       const remIn = text.match(/^remind\s+me\s+in\s+(\d+)\s+(second|seconds|sec|minute|minutes|min|hour|hours|hr)\s+(?:to\s+)?(.+)$/i);
       if (remIn) {
         const n = parseInt(remIn[1], 10);
@@ -910,7 +1017,6 @@
         return "Upcoming Reminders:\n" + active.map((r, i) => `  ${i + 1}. [${new Date(r.due).toLocaleTimeString()}] ${r.text}`).join("\n");
       }
 
-      // Calculator
       const calcMatch = text.match(/^(?:calculate|calc|compute|solve)\s+(.+)$/i);
       if (calcMatch) {
         try { return `${calcMatch[1].trim()} = ${safeCalc(calcMatch[1])}`; }
@@ -920,7 +1026,6 @@
         try { return `${text} = ${safeCalc(text)}`; } catch {}
       }
 
-      // Open websites in new tab
       const openMatch = text.match(/^(?:open|launch)\s+(.+)$/i);
       if (openMatch) {
         const target = openMatch[1].trim();
@@ -953,14 +1058,12 @@
       const localReply = tryLocalCommand(text);
       if (localReply !== null) {
         appendJarvis(localReply, { source_type: "local" });
-        userInput.focus();
+        if (window.innerWidth > 820) userInput.focus();
         return;
       }
 
       isSending = true;
-      const btnSend = document.getElementById("btn-send");
-      btnSend.disabled = true;
-      btnSend.textContent = "WAIT...";
+      setSendButtonVisual(true);
       pillAi.textContent = "● THINKING";
       pillAi.style.color = "var(--accent)";
 
@@ -1014,9 +1117,8 @@
         pillAi.style.color = "var(--red)";
       } finally {
         isSending = false;
-        btnSend.disabled = false;
-        btnSend.textContent = "SEND ➤";
-        userInput.focus();
+        setSendButtonVisual(false);
+        if (window.innerWidth > 820) userInput.focus();
       }
     }
 
@@ -1046,27 +1148,35 @@
       }
     });
 
-    userInput.focus();
+    if (window.innerWidth > 820) userInput.focus();
 
     btnMic.addEventListener("click", toggleMic);
     btnStop.addEventListener("click", stopSpeaking);
 
     document.querySelectorAll(".quick-btn").forEach(btn => {
-      btn.addEventListener("click", () => handleUserMessage(btn.dataset.cmd));
+      btn.addEventListener("click", () => {
+        closeMobileDrawer();
+        handleUserMessage(btn.dataset.cmd);
+      });
     });
 
     document.getElementById("btn-toggle-hud").addEventListener("click", () => {
       const sb = document.getElementById("sidebar");
       const body = document.getElementById("hud-body");
+      const backdrop = document.getElementById("drawer-backdrop");
       if (window.innerWidth <= 820) {
-        sb.classList.toggle("mobile-open");
+        const opening = !sb.classList.contains("mobile-open");
+        sb.classList.toggle("mobile-open", opening);
+        backdrop.classList.toggle("open", opening);
       } else {
         sb.classList.toggle("hidden");
         body.classList.toggle("sidebar-collapsed");
       }
     });
 
-    // Sync settings controls
+    document.getElementById("btn-close-hud").addEventListener("click", closeMobileDrawer);
+    document.getElementById("drawer-backdrop").addEventListener("click", closeMobileDrawer);
+
     chkTts.checked = state.settings.tts;
     chkWeb.checked = state.settings.web;
     rngRate.value = state.settings.rate;
@@ -1081,7 +1191,6 @@
     rngVol.addEventListener("input", () => { state.settings.vol = Number(rngVol.value); document.getElementById("val-vol").textContent = `${Math.round(state.settings.vol * 100)}%`; saveState(); });
     selLang.addEventListener("change", () => { state.settings.lang = selLang.value; saveState(); });
 
-    // Clock & reminders ticker
     setInterval(() => {
       const now = new Date();
       document.getElementById("clock-time").textContent = now.toLocaleTimeString([], { hour12: false });
@@ -1099,7 +1208,6 @@
       if (changed) saveState();
     }, 1000);
 
-    // Startup health check
     updateCounts();
     fetch("/api/health")
       .then(r => r.json())
@@ -1108,12 +1216,12 @@
           pillAi.textContent = "● CONNECTED";
           pillAi.style.color = "var(--green)";
           modelInfo.innerHTML = `Provider: ${escapeHtml(info.provider)}<br/>Model: ${escapeHtml(info.model)}`;
-          appendSystem(`J.A.R.V.I.S. Cloud HUD online. Connected to ${info.provider} (${info.model}). Press MIC or type 'help'.`);
+          appendSystem(`J.A.R.V.I.S. Cloud HUD online. Connected to ${info.provider} (${info.model}). Tap 🎤 or type 'help'.`);
         } else {
           pillAi.textContent = "● NO API KEY";
           pillAi.style.color = "var(--amber)";
           modelInfo.innerHTML = `Provider: Offline<br/>Set OPENROUTER_API_KEY`;
-          appendSystem("J.A.R.V.I.S. Cloud HUD online. Set OPENROUTER_API_KEY in Vercel Environment Variables (or .env locally) to enable AI.");
+          appendSystem("J.A.R.V.I.S. Cloud HUD online. Set OPENROUTER_API_KEY in Vercel Environment Variables to enable AI.");
         }
       })
       .catch(() => {
