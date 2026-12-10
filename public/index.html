@@ -412,6 +412,21 @@
         box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
       }
       .clock-box { display: none; }
+      .input-dock {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+      }
+      .dock-input {
+        flex: 1 1 100%;
+        order: -1;
+        font-size: 16px;
+      }
+      .btn-mic, .btn-primary, .btn-stop {
+        flex: 1;
+        padding: 9px 8px;
+        font-size: 0.82rem;
+      }
     }
   </style>
 </head>
@@ -554,8 +569,11 @@
 
     const state = loadState();
     let sessionHistory = [];
+    let cmdHistory = [];
+    let cmdHistoryIdx = -1;
     let recognition = null;
     let isListening = false;
+    let isSending = false;
 
     const chatLog = document.getElementById("chat-log");
     const userInput = document.getElementById("user-input");
@@ -700,39 +718,69 @@
     function toggleMic() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        appendSystem("Browser voice input is not supported here. Try Chrome or Edge on desktop/Android.");
+        appendSystem("Browser voice input is not supported in this browser. Use Chrome or Edge.");
         return;
       }
       if (isListening && recognition) {
-        recognition.stop();
+        try { recognition.stop(); } catch {}
         return;
       }
       stopSpeaking();
-      recognition = new SR();
-      recognition.lang = state.settings.lang || "en-IN";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
+      try {
+        recognition = new SR();
+        recognition.lang = state.settings.lang || "en-IN";
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
 
-      recognition.onstart = () => {
-        isListening = true;
-        btnMic.textContent = "⏹ STOP";
-        btnMic.classList.add("listening");
-        setVoicePill("LISTENING", "var(--amber)");
-      };
-      recognition.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
-        if (transcript) handleUserMessage(transcript);
-      };
-      recognition.onerror = (ev) => {
-        appendSystem(`Voice input notice: ${ev.error || "could not hear audio"}`);
-      };
-      recognition.onend = () => {
+        let finalTranscript = "";
+
+        recognition.onstart = () => {
+          isListening = true;
+          btnMic.textContent = "⏹ STOP";
+          btnMic.classList.add("listening");
+          setVoicePill("LISTENING", "var(--amber)");
+          userInput.placeholder = "Listening... speak now";
+        };
+        recognition.onresult = (ev) => {
+          let interim = "";
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const chunk = ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) {
+              finalTranscript += chunk;
+            } else {
+              interim += chunk;
+            }
+          }
+          userInput.value = (finalTranscript || interim).trim();
+        };
+        recognition.onerror = (ev) => {
+          const code = ev.error || "unknown";
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            appendSystem("Microphone permission was blocked. Click the lock/site-info icon in your browser address bar, allow Microphone, and try again.");
+          } else if (code !== "aborted") {
+            appendSystem(`Voice input notice: ${code}. Please try speaking again.`);
+          }
+        };
+        recognition.onend = () => {
+          isListening = false;
+          btnMic.textContent = "🎤 MIC";
+          btnMic.classList.remove("listening");
+          setVoicePill("READY", "var(--green)");
+          userInput.placeholder = "Ask J.A.R.V.I.S. anything, search the web, or type 'help'...";
+          const spoken = (finalTranscript || userInput.value).trim();
+          if (spoken) {
+            userInput.value = "";
+            handleUserMessage(spoken);
+          }
+        };
+        recognition.start();
+      } catch (err) {
         isListening = false;
         btnMic.textContent = "🎤 MIC";
         btnMic.classList.remove("listening");
         setVoicePill("READY", "var(--green)");
-      };
-      recognition.start();
+        appendSystem(`Could not start microphone: ${err.message}`);
+      }
     }
 
     // ---- Safe Math Evaluator ----
@@ -894,17 +942,33 @@
     // ---- Main Send Flow ----
     async function handleUserMessage(rawText) {
       const text = rawText.trim();
-      if (!text) return;
+      if (!text || isSending) return;
+
+      cmdHistory.push(text);
+      if (cmdHistory.length > 50) cmdHistory = cmdHistory.slice(-50);
+      cmdHistoryIdx = -1;
+
       appendUser(text);
 
       const localReply = tryLocalCommand(text);
       if (localReply !== null) {
         appendJarvis(localReply, { source_type: "local" });
+        userInput.focus();
         return;
       }
 
+      isSending = true;
+      const btnSend = document.getElementById("btn-send");
+      btnSend.disabled = true;
+      btnSend.textContent = "WAIT...";
       pillAi.textContent = "● THINKING";
       pillAi.style.color = "var(--accent)";
+
+      const thinkingEl = document.createElement("div");
+      thinkingEl.className = "msg system";
+      thinkingEl.textContent = `[${nowTime()}] J.A.R.V.I.S.: Processing your request...`;
+      chatLog.appendChild(thinkingEl);
+      chatLog.scrollTop = chatLog.scrollHeight;
 
       try {
         const res = await fetch("/api/chat", {
@@ -916,7 +980,18 @@
             web_grounding: state.settings.web
           })
         });
-        const data = await res.json();
+        const rawBody = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawBody);
+        } catch {
+          throw new Error(`Server returned HTTP ${res.status}`);
+        }
+        thinkingEl.remove();
+
+        if (!res.ok && !data.reply) {
+          throw new Error(data.detail || `Server error (${res.status})`);
+        }
         appendJarvis(data.reply || "No response received.", data);
 
         if (data.source_type !== "error") {
@@ -933,9 +1008,15 @@
           pillAi.style.color = "var(--amber)";
         }
       } catch (err) {
+        thinkingEl.remove();
         appendJarvis(`Could not reach J.A.R.V.I.S. server: ${err.message}`, { source_type: "error" });
         pillAi.textContent = "● OFFLINE";
         pillAi.style.color = "var(--red)";
+      } finally {
+        isSending = false;
+        btnSend.disabled = false;
+        btnSend.textContent = "SEND ➤";
+        userInput.focus();
       }
     }
 
@@ -943,9 +1024,29 @@
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const val = userInput.value;
+      if (!val.trim()) return;
       userInput.value = "";
       handleUserMessage(val);
     });
+
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" && cmdHistory.length) {
+        e.preventDefault();
+        cmdHistoryIdx = cmdHistoryIdx === -1 ? cmdHistory.length - 1 : Math.max(0, cmdHistoryIdx - 1);
+        userInput.value = cmdHistory[cmdHistoryIdx];
+      } else if (e.key === "ArrowDown" && cmdHistoryIdx !== -1) {
+        e.preventDefault();
+        if (cmdHistoryIdx < cmdHistory.length - 1) {
+          cmdHistoryIdx++;
+          userInput.value = cmdHistory[cmdHistoryIdx];
+        } else {
+          cmdHistoryIdx = -1;
+          userInput.value = "";
+        }
+      }
+    });
+
+    userInput.focus();
 
     btnMic.addEventListener("click", toggleMic);
     btnStop.addEventListener("click", stopSpeaking);

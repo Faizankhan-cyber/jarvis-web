@@ -225,9 +225,9 @@ def chat(req: ChatRequest) -> Dict[str, Any]:
         "X-Title": "J.A.R.V.I.S. Web Assistant",
     }
 
-    candidates = [DEFAULT_OPENROUTER_MODEL]
-    for fb in ("openrouter/free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"):
-        if fb not in candidates:
+    candidates = ["openrouter/free"]
+    for fb in (DEFAULT_OPENROUTER_MODEL, "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"):
+        if fb and fb not in candidates:
             candidates.append(fb)
 
     last_err = ""
@@ -237,7 +237,7 @@ def chat(req: ChatRequest) -> Dict[str, Any]:
                 OPENROUTER_API_URL,
                 headers=headers,
                 json={"model": model_id, "messages": messages, "temperature": 0.7},
-                timeout=40,
+                timeout=22,
             )
             if resp.status_code in (401, 403):
                 return {
